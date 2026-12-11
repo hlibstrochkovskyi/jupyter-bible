@@ -3,6 +3,7 @@
     qmp.py type 'Dir;\\n'          type text (\\n is Enter)
     qmp.py key esc                 press one key or chord, e.g. ctrl-s
     qmp.py move DX DY              relative mouse move (PS/2 has no absolute)
+    qmp.py home                    (in the shell) pin the mouse to the centre
     qmp.py point X Y               put the mouse on screen pixel X,Y
     qmp.py click [left|right]      press and release a mouse button
     qmp.py shot build/shot.png     save a screenshot
@@ -22,9 +23,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SOCKET = ROOT / "vm" / "qmp.sock"
 TRANSFER = "E"
 TARGET = "~/HolyNotebook.DD"
-KEY_DELAY = 0.02
-# TempleOS moves its pointer about half a pixel per PS/2 unit.
+KEY_DELAY = 0.01
+# TempleOS moves its pointer exactly half a pixel per PS/2 unit.
 MOUSE_SCALE = 0.5
+HOME = [320, 240]
+MOUSE_STATE = ROOT / "vm" / "mouse.json"
 
 SHIFTED = {
     "!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7",
@@ -90,22 +93,61 @@ class Qmp:
             ],
         )
 
-    def point(self, x: int, y: int) -> None:
-        """Absolute positioning on a relative mouse: slam into the
-        top-left corner, then step out in small moves."""
-        for _ in range(4):
-            self.move(-500, -500)
-            time.sleep(0.05)
-        dx, dy = round(x / MOUSE_SCALE), round(y / MOUSE_SCALE)
-        steps = max(1, max(abs(dx), abs(dy)) // 60)
-        for i in range(steps):
-            self.move(dx // steps + (dx % steps if i == 0 else 0), dy // steps + (dy % steps if i == 0 else 0))
-            time.sleep(0.03)
+    def home(self) -> None:
+        """Pin the pointer to the screen centre from the TempleOS shell.
+        Relative moves are exact after this, unlike slamming into a
+        corner: TempleOS re-anchors on an 8 px grid at the edges."""
+        self.type(f"MsSet({HOME[0]},{HOME[1]});\n")
+        MOUSE_STATE.write_text(json.dumps(HOME))
+
+    def point(self, x: int, y: int, seconds: float = 0.0) -> None:
+        """Move the pointer to pixel x,y; with seconds > 0 it glides there
+        along an eased path, which is what a recording wants."""
+        if not MOUSE_STATE.exists():
+            raise SystemExit("pointer position unknown: run 'qmp.py home' in the shell first")
+        cx, cy = json.loads(MOUSE_STATE.read_text())
+        steps = max(1, int(seconds * 60))
+        done_x = done_y = 0
+        total_x, total_y = round((x - cx) / MOUSE_SCALE), round((y - cy) / MOUSE_SCALE)
+        for i in range(1, steps + 1):
+            t = i / steps
+            ease = t * t * (3 - 2 * t)
+            want_x, want_y = round(total_x * ease), round(total_y * ease)
+            dx, dy = want_x - done_x, want_y - done_y
+            while dx or dy:
+                sx, sy = max(-100, min(100, dx)), max(-100, min(100, dy))
+                self.move(sx, sy)
+                dx, dy = dx - sx, dy - sy
+                done_x, done_y = done_x + sx, done_y + sy
+            time.sleep(seconds / steps if seconds else 0.02)
+        MOUSE_STATE.write_text(json.dumps([x, y]))
 
     def click(self, button: str = "left") -> None:
         for down in (True, False):
             self.run("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": button}}])
             time.sleep(0.05)
+
+    def boot(self) -> None:
+        """Reset, pick drive C in the boot loader, decline the tour."""
+        self.hmp("system_reset")
+        time.sleep(3)
+        self.type("1")
+        self.wait(120)
+        self.type("n")
+        self.wait(30)
+
+    def push(self) -> None:
+        """(In the shell) copy the notebook from the transfer disk to ~/.
+        The host rewrote the image underneath. TempleOS caches disk blocks
+        and keeps a FAT block per drive, so drop both and mount afresh.
+        The transfer disk is the slave on the primary IDE channel."""
+        drv = f"Let2Drv('{TRANSFER}',FALSE)"
+        self.type(
+            f"if ({drv}) {{DskCacheInvalidate({drv});Unmount('{TRANSFER}');}}"
+            "ATAMount('C',BDT_ATA,0x1F0,0x3F4,1);"
+            f"DskCacheInvalidate({drv});"
+            f'Copy("{TRANSFER}:/HN.DD","{TARGET}");\n'
+        )
 
     def shot(self, path: str) -> None:
         self.run("screendump", filename=str(Path(path).resolve()), format="png")
@@ -145,6 +187,8 @@ def main() -> None:
         vm.chord(*args[0].split("-"))
     elif cmd == "move":
         vm.move(int(args[0]), int(args[1]))
+    elif cmd == "home":
+        vm.home()
     elif cmd == "point":
         vm.point(int(args[0]), int(args[1]))
     elif cmd == "click":
@@ -157,23 +201,9 @@ def main() -> None:
     elif cmd == "hmp":
         print(vm.hmp(args[0]), end="")
     elif cmd == "boot":
-        vm.hmp("system_reset")
-        time.sleep(3)
-        vm.type("1")
-        vm.wait(120)
-        vm.type("n")
-        vm.wait(30)
+        vm.boot()
     elif cmd == "push":
-        # The host rewrote the image underneath. TempleOS caches disk blocks
-        # and keeps a FAT block per drive, so drop both and mount afresh.
-        # The transfer disk is the slave on the primary IDE channel.
-        drv = f"Let2Drv('{TRANSFER}',FALSE)"
-        vm.type(
-            f"if ({drv}) {{DskCacheInvalidate({drv});Unmount('{TRANSFER}');}}"
-            "ATAMount('C',BDT_ATA,0x1F0,0x3F4,1);"
-            f"DskCacheInvalidate({drv});"
-            f'Copy("{TRANSFER}:/HN.DD","{TARGET}");\n'
-        )
+        vm.push()
     else:
         raise SystemExit(__doc__)
 
