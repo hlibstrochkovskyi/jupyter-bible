@@ -13,27 +13,50 @@ HolyC source.
 
 Inside TempleOS there is no browser, no Python, no libraries. Just the one file.
 
+## The interface
+
+<table>
+<tr>
+<td width="50%"><img src="media/fresh.png" alt="the notebook as you open it"></td>
+<td width="50%"><img src="media/training.png" alt="training in progress"></td>
+</tr>
+<tr>
+<td>What you open. Looks like a text file with some underlined words.</td>
+<td>Click one. Epoch 189, the spiral is starting to curl.</td>
+</tr>
+<tr>
+<td><img src="media/kernel.png" alt="the Kernel tree unfolded"></td>
+<td><img src="media/code.png" alt="backprop and Adam in HolyC"></td>
+</tr>
+<tr>
+<td>Unfold <code>+] Kernel</code> at the bottom: the whole engine lives in the same file.</td>
+<td>Backprop and Adam, in HolyC, in the editor, one scroll below the buttons.</td>
+</tr>
+</table>
+
+- **Task / Hidden / Rate / Speed** pick the setup, `[>this<]` is the chosen one.
+- **TRAIN / PAUSE**, **STEP** one epoch, **RESET** the weights, **SAVE** it all into the file.
+- The green line is live status, the map shows what the net thinks of every
+  point of the plane, the chart is loss (red, log scale) and accuracy (green).
+- **Last run** is what SAVE baked in, so you know what you are looking at after a reboot.
+
 ## Three toys
 
 ![blobs, circles, spirals](media/tasks.png)
 
 Blobs (a straight line will do), circles (needs a hidden layer), spirals (the
-hard one, ~490 epochs). Plus knobs for hidden size, learning rate and speed,
-and STEP / RESET for when you want to watch it think one epoch at a time.
+hard one, ~490 epochs).
 
 ## How the trick works
 
 - **The file is the program.** Buttons are DolDoc `$MA$` macros. The first
-  click `#include`s the very file you are looking at into the kernel task;
-  the code lives in a collapsed `Kernel` tree at the bottom.
+  click `#include`s the very file you are looking at into the kernel task.
 - **The plots are a sprite.** One bitmap sprite sits in the document and the
   worker overwrites its pixels in place, ~23 times a second. The editor just
   redraws what it thinks is a picture.
 - **Training runs on the second core**, so the editor never stutters.
 - **SAVE rewrites the file's own source**: weights go out as raw 64-bit
   patterns inside `HnStateLoad()`, which compiles back in next time.
-
-![after a reboot](media/baked.png)
 
 ## Things TempleOS taught us
 
