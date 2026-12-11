@@ -2,12 +2,12 @@
 // renders a frame, publishes it, sleeps one frame. Repeat forever.
 
 I64 HnEpochsPerFrame()
-{
+{// Spirals need ~490 epochs: about 16 s slow, 8 s fast, 1.5 s max.
   if (hn_sel_speed==HN_SPEED_SLOW)
     return 1;
   if (hn_sel_speed==HN_SPEED_FAST)
-    return 6;
-  return 30;
+    return 2;
+  return 10;
 }
 
 U0 HnWorkerRun(I64 epochs)
