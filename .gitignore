@@ -1,4 +1,4 @@
-build/
-third_party/
-vm/
+/build/
+/third_party/
+/vm/
 __pycache__/
