@@ -18,6 +18,7 @@
 #include "../notebook/Core/Raster.HC"
 #include "../notebook/Core/Frame.HC"
 #include "../notebook/Core/Presets.HC"
+#include "../notebook/Core/Snapshot.HC"
 
 static const unsigned char palette[16][3] = {
   {0x00, 0x00, 0x00}, {0x00, 0x00, 0xAA}, {0x00, 0xAA, 0x00}, {0x00, 0xAA, 0xAA},

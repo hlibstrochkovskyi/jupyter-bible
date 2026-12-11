@@ -6,6 +6,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 
 typedef void U0;
 typedef uint8_t U8;
@@ -25,5 +26,6 @@ static inline F64 Cos(F64 x) { return cos(x); }
 static inline F64 Abs(F64 x) { return fabs(x); }
 static inline F64 ToF64(I64 x) { return (F64)x; }
 static inline I64 ToI64(F64 x) { return (I64)x; }
+static inline U8 *MemCpy(void *dst, const void *src, I64 n) { return memcpy(dst, src, n); }
 
 #endif
