@@ -3,11 +3,13 @@
     qmp.py type 'Dir;\\n'          type text (\\n is Enter)
     qmp.py key esc                 press one key or chord, e.g. ctrl-s
     qmp.py move DX DY              relative mouse move (PS/2 has no absolute)
+    qmp.py point X Y               put the mouse on screen pixel X,Y
     qmp.py click [left|right]      press and release a mouse button
-    qmp.py cd vm/transfer.iso      swap the CD in the drive
     qmp.py shot build/shot.png     save a screenshot
+    qmp.py wait [SECONDS]          wait until the screen stops changing
     qmp.py hmp 'savevm ready'      any human monitor command
-    qmp.py push                    swap CD and copy the notebook to ~/
+    qmp.py boot                    reset, pick drive C, skip the tour
+    qmp.py push                    (re)mount the transfer disk, copy the notebook to ~/
 """
 
 import json
@@ -18,10 +20,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOCKET = ROOT / "vm" / "qmp.sock"
-CD_DRIVE = "ide1-cd0"
-CD_LETTER = "T"
-TARGET = "~/HolyNotebook.HC"
+TRANSFER = "E"
+TARGET = "~/HolyNotebook.DD"
 KEY_DELAY = 0.02
+# TempleOS moves its pointer about half a pixel per PS/2 unit.
+MOUSE_SCALE = 0.5
 
 SHIFTED = {
     "!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7",
@@ -87,16 +90,48 @@ class Qmp:
             ],
         )
 
+    def point(self, x: int, y: int) -> None:
+        """Absolute positioning on a relative mouse: slam into the
+        top-left corner, then step out in small moves."""
+        for _ in range(4):
+            self.move(-500, -500)
+            time.sleep(0.05)
+        dx, dy = round(x / MOUSE_SCALE), round(y / MOUSE_SCALE)
+        steps = max(1, max(abs(dx), abs(dy)) // 60)
+        for i in range(steps):
+            self.move(dx // steps + (dx % steps if i == 0 else 0), dy // steps + (dy % steps if i == 0 else 0))
+            time.sleep(0.03)
+
     def click(self, button: str = "left") -> None:
         for down in (True, False):
             self.run("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": button}}])
             time.sleep(0.05)
 
-    def change_cd(self, image: str) -> None:
-        self.hmp(f"change {CD_DRIVE} {Path(image).resolve()}")
-
     def shot(self, path: str) -> None:
         self.run("screendump", filename=str(Path(path).resolve()), format="png")
+
+    def pixels(self) -> bytes:
+        """Raw screen without the top bar, whose clock ticks every second."""
+        path = ROOT / "build" / "wait.ppm"
+        self.run("screendump", filename=str(path))
+        data = path.read_bytes()
+        width = int(data.split(b"\n")[1].split()[0])
+        body = data[data.index(b"\n255\n") + 5 :]
+        return body[width * 3 * 16 :]
+
+    def wait(self, timeout: float = 60.0, interval: float = 1.0) -> bool:
+        """Returns once two consecutive frames nearly match (a blinking
+        cursor is allowed), False on timeout."""
+        deadline = time.monotonic() + timeout
+        last = self.pixels()
+        while time.monotonic() < deadline:
+            time.sleep(interval)
+            now = self.pixels()
+            changed = sum(a != b for a, b in zip(now[::3], last[::3]))
+            if changed < 400:
+                return True
+            last = now
+        return False
 
 
 def main() -> None:
@@ -110,18 +145,35 @@ def main() -> None:
         vm.chord(*args[0].split("-"))
     elif cmd == "move":
         vm.move(int(args[0]), int(args[1]))
+    elif cmd == "point":
+        vm.point(int(args[0]), int(args[1]))
     elif cmd == "click":
         vm.click(*args)
-    elif cmd == "cd":
-        vm.change_cd(args[0])
     elif cmd == "shot":
         vm.shot(args[0])
+    elif cmd == "wait":
+        if not vm.wait(float(args[0]) if args else 60.0):
+            raise SystemExit("screen still changing")
     elif cmd == "hmp":
         print(vm.hmp(args[0]), end="")
+    elif cmd == "boot":
+        vm.hmp("system_reset")
+        time.sleep(3)
+        vm.type("1")
+        vm.wait(120)
+        vm.type("n")
+        vm.wait(30)
     elif cmd == "push":
-        vm.change_cd(str(ROOT / "vm" / "transfer.iso"))
-        time.sleep(0.5)
-        vm.type(f'DskChg(\'{CD_LETTER}\');Copy("{CD_LETTER}:/HN.HC","{TARGET}");\n')
+        # The host rewrote the image underneath. TempleOS caches disk blocks
+        # and keeps a FAT block per drive, so drop both and mount afresh.
+        # The transfer disk is the slave on the primary IDE channel.
+        drv = f"Let2Drv('{TRANSFER}',FALSE)"
+        vm.type(
+            f"if ({drv}) {{DskCacheInvalidate({drv});Unmount('{TRANSFER}');}}"
+            "ATAMount('C',BDT_ATA,0x1F0,0x3F4,1);"
+            f"DskCacheInvalidate({drv});"
+            f'Copy("{TRANSFER}:/HN.DD","{TARGET}");\n'
+        )
     else:
         raise SystemExit(__doc__)
 
