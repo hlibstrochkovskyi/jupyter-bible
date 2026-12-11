@@ -2,6 +2,13 @@
 // the editor showing the notebook, so the click handler never blocks
 // on training: it only updates settings and posts requests.
 
+U0 HnHideSelf()
+{// The popup running a click owns a window; long commands like SAVE
+// would flash it on screen, so take it off the display right away.
+  if (LBtr(&Fs->display_flags,DISPLAYf_SHOW))
+    LBts(&sys_semas[SEMA_UPDATE_WIN_Z_BUF],0);
+}
+
 U0 HnSelectTask(I64 task)
 {
   hn_sel_task=task;
@@ -23,7 +30,9 @@ U0 HnToggleTraining()
 
 U0 HnCmd(I64 cmd)
 {
-  CDoc *doc=HnPageOf(Fs->parent_task);
+  CDoc *doc;
+  HnHideSelf;
+  doc=HnPageOf(Fs->parent_task);
   if (!doc)
     return;
   HnPageBind(doc);
