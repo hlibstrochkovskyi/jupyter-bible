@@ -1,5 +1,8 @@
 """Assemble notebook/ into the single self-contained TempleOS file.
 
+It is a .DD document rather than .HC so the editor keeps the header's
+colours instead of syntax-highlighting it; #include ignores extensions.
+
 Layout of the result:
 
     header (a comment with buttons, status line and canvas)
@@ -23,9 +26,14 @@ TEMPLE = ["Runtime", "Worker", "Page", "Store", "Commands", "Boot"]
 
 # Every button boots the kernel into the adam task (a no-op after the
 # first time), then runs its command. %c/34 avoids nested quote escapes.
+# -X drops the default "exit the document" flag of $MA$, +PU runs the
+# macro in a popup task instead of typing it into the editor.
+# The command goes through ExePrint because the lexer reads one token
+# ahead: a bare HnCmd would be looked up before the kernel exists.
 BUTTON = (
-    '$MA+PU,"{label}",LM="Adam(\\"#include %c%s%c;\\",34,'
-    'DocPut(Fs->parent_task)->filename.name,34);HnCmd({cmd});"$'
+    '$MA-X+PU,"{label}",LM="Adam(\\"#include %c%s%c;\\",34,'
+    'DocPut(Fs->parent_task)->filename.name,34);'
+    'ExePrint(\\"HnCmd({cmd});\\");"$'
 )
 BUTTON_RE = re.compile(r'\{\{button "([^"]+)" (HN_CMD_\w+)\}\}')
 LABEL_RE = re.compile(r"^\[ .+ \]$")
@@ -82,7 +90,7 @@ def assemble() -> str:
 
 
 def main() -> None:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "HolyNotebook.HC"
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build" / "HolyNotebook.DD"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(assemble())
     print(out)

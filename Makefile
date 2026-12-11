@@ -4,7 +4,7 @@ CORE := $(wildcard notebook/Core/*.HC)
 
 # The single file that goes into TempleOS.
 notebook: | build
-	python3 tools/assemble.py build/HolyNotebook.HC
+	python3 tools/assemble.py build/HolyNotebook.DD
 
 # Train every task on the host with the exact same core code.
 reference: build/reference
