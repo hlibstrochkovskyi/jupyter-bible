@@ -35,6 +35,7 @@ F64 hn_sel_lr=0.0;
 Bool hn_running=FALSE,hn_req_reset=FALSE,hn_worker_idle=TRUE;
 I64 hn_req_steps=0;
 CTask *hn_worker=NULL;
+I64 hn_saves=0;		// finished SAVEs, lets a script wait for one
 
 // Last finished frame, handed from the worker to the frame hook.
 I64 hn_pub_lock=0,hn_pub_seq=0,hn_shown_seq=-1;
