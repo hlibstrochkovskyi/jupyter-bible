@@ -1,6 +1,6 @@
 CORE := $(wildcard notebook/Core/*.HC)
 
-.PHONY: notebook reference preview vm install push shot os-source clean
+.PHONY: notebook reference preview vm install push shot demo os-source clean
 
 # The single file that goes into TempleOS.
 notebook: | build
@@ -30,6 +30,10 @@ push:
 
 shot: | build
 	python3 tools/vm/qmp.py shot build/shot.png
+
+# Play and record the demo scene in the running VM: build/demo.mp4.
+demo: | build
+	python3 tools/demo/demo.py
 
 # TempleOS sources, the real API reference.
 os-source: third_party/TempleOS
