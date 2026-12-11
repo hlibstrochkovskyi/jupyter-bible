@@ -2,16 +2,16 @@
 // History keeps one sample per chart column; when it fills up,
 // it is squeezed 2:1 and the sampling stride doubles.
 
-I64 hn_task;
-F64 hn_lr;
-I64 hn_epoch;
-F64 hn_loss;
-F64 hn_acc;
+I64 hn_task=0;
+F64 hn_lr=0.0;
+I64 hn_epoch=0;
+F64 hn_loss=0.0;
+F64 hn_acc=0.0;
 
 F64 hn_hist_loss[HN_HISTORY];
 F64 hn_hist_acc[HN_HISTORY];
-I64 hn_hist_len;
-I64 hn_hist_stride;
+I64 hn_hist_len=0;
+I64 hn_hist_stride=1;
 
 U0 HnHistClear()
 {

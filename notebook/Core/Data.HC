@@ -3,7 +3,7 @@
 F64 hn_px[HN_MAX_POINTS];
 F64 hn_py[HN_MAX_POINTS];
 I64 hn_label[HN_MAX_POINTS];
-I64 hn_points;
+I64 hn_points=0;
 
 U0 HnDataAdd(F64 x,F64 y,I64 label)
 {

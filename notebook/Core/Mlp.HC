@@ -2,20 +2,20 @@
 // binary cross-entropy loss, Adam optimizer.
 // All weights live in one flat vector so saving and Adam stay trivial.
 
-I64 hn_hidden;
-I64 hn_params;
+I64 hn_hidden=0;
+I64 hn_params=0;
 F64 hn_param[HN_MAX_PARAMS];
 F64 hn_grad[HN_MAX_PARAMS];
 F64 hn_adam_m[HN_MAX_PARAMS];
 F64 hn_adam_v[HN_MAX_PARAMS];
-F64 hn_adam_b1t;
-F64 hn_adam_b2t;
+F64 hn_adam_b1t=1.0;
+F64 hn_adam_b2t=1.0;
 
 // Offsets of each tensor inside hn_param.
-I64 hn_w1,hn_b1,hn_w2,hn_b2,hn_w3,hn_b3;
+I64 hn_w1=0,hn_b1=0,hn_w2=0,hn_b2=0,hn_w3=0,hn_b3=0;
 
 // Logit, activations and deltas of the last forward/backward pass.
-F64 hn_z;
+F64 hn_z=0.0;
 F64 hn_h1[HN_MAX_HIDDEN];
 F64 hn_h2[HN_MAX_HIDDEN];
 F64 hn_d1[HN_MAX_HIDDEN];

@@ -4,6 +4,8 @@
 // no ?:, no continue, no casts, no function macros, locals at the top of
 // each function, and parentheses around every shift or bit operation
 // (HolyC binds << and & tighter than + and *).
+// Give every global scalar an initializer: JIT-compiled globals in
+// TempleOS start with whatever was in memory, only AOT ones are zeroed.
 
 #define HN_PI		3.14159265358979
 

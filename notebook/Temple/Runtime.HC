@@ -29,18 +29,18 @@
 #define HN_DONE_LOSS	0.01
 #define HN_FRAME_BYTES	(HN_FRAME_W*HN_FRAME_H)
 
-I64 hn_sel_task,hn_sel_hidden,hn_sel_speed=HN_SPEED_FAST;
-F64 hn_sel_lr;
+I64 hn_sel_task=0,hn_sel_hidden=0,hn_sel_speed=HN_SPEED_FAST;
+F64 hn_sel_lr=0.0;
 
-Bool hn_running,hn_req_reset,hn_worker_idle=TRUE;
-I64 hn_req_steps;
-CTask *hn_worker;
+Bool hn_running=FALSE,hn_req_reset=FALSE,hn_worker_idle=TRUE;
+I64 hn_req_steps=0;
+CTask *hn_worker=NULL;
 
 // Last finished frame, handed from the worker to the frame hook.
-I64 hn_pub_lock,hn_pub_seq,hn_shown_seq=-1;
+I64 hn_pub_lock=0,hn_pub_seq=0,hn_shown_seq=-1;
 U8 hn_pub_frame[HN_FRAME_BYTES];
-I64 hn_pub_epoch;
-F64 hn_pub_loss,hn_pub_acc;
+I64 hn_pub_epoch=0;
+F64 hn_pub_loss=0.0,hn_pub_acc=0.0;
 
 U8 *HnTaskName(I64 task)
 {

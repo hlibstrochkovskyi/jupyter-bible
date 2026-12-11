@@ -1,7 +1,7 @@
 // xorshift64: same sequence on TempleOS and on the host,
 // so datasets and initial weights match bit for bit.
 
-U64 hn_rng;
+U64 hn_rng=1;
 
 U0 HnRngSeed(U64 seed)
 {
