@@ -9,7 +9,7 @@ $FG,8$$TX+CX,"a tiny neural net that learns inside this file"$$FG$
 
  {{button "[ TRAIN / PAUSE ]" HN_CMD_TRAIN}}  {{button "[ STEP ]" HN_CMD_STEP}}  {{button "[ RESET ]" HN_CMD_RESET}}  {{button "[ SAVE ]" HN_CMD_SAVE}}
 
- $FG,2$$AN,"",A="status"$$TX+TC," "$$FG$
+ $FG,2$$AN,"",A="status"$$TX+TC,""$$TX,"click TRAIN to start"$$FG$
 
  $FG,8$decision map$FG$     $FG,8$    loss $FG,4$red$FG,8$ (log), accuracy $FG,2$green$FG$
 $AN,"",A="canvas"$

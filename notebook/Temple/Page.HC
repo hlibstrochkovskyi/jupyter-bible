@@ -4,6 +4,7 @@
 //
 // Anchors used:  canvas  status  last-begin  last-end
 //                state-begin  state-end
+// After "status" come the per-frame hook (empty, +TC) and the status text.
 
 CDocEntry *HnAnchor(CDoc *doc,U8 *name)
 {
@@ -67,16 +68,31 @@ U0 HnCanvasSync(CDoc *doc)
   LBtr(&hn_pub_lock,0);
 }
 
-U8 *HnStatusCb(CDoc *doc,CDocEntry *,CTask *mem_task)
-{// Called by the window manager on every frame while the doc is shown.
-  U8 buf[STR_LEN],*state="paused";
-  HnCanvasSync(doc);
+U0 HnStatusText(U8 *buf)
+{
+  U8 *state="paused";
   if (hn_running)
     state="training";
   StrPrint(buf,"%s  epoch %d  loss %7.4f  acc %5.1f%%  %s",
         HnTaskName(hn_sel_task),hn_pub_epoch,hn_pub_loss,
         hn_pub_acc*100.0,state);
-  return StrNew(buf,mem_task);
+}
+
+U8 *HnFrameCb(CDoc *doc,CDocEntry *hook,CTask *mem_task)
+{// Called by the window manager on every frame while the doc is shown.
+// The hook itself stays empty; it rewrites the plain status text right
+// after it, so whatever the editor saves keeps the last status.
+  U8 buf[STR_LEN];
+  CDocEntry *st=hook->next;
+  HnCanvasSync(doc);
+  if (st!=doc && st->type_u8==DOCT_TEXT && st->tag) {
+    HnStatusText(buf);
+    if (StrCmp(buf,st->tag)) {
+      Free(st->tag);
+      st->tag=StrNew(buf,doc->mem_task);
+    }
+  }
+  return StrNew("",mem_task);
 }
 
 U0 HnMark(CDoc *doc,U8 *cmd,Bool on)
@@ -155,7 +171,7 @@ U0 HnPageBind(CDoc *doc)
   HnCanvasEnsure(doc);
   if ((e=HnAnchor(doc,"status")) && (e=e->next)!=doc &&
         e->type_u8==DOCT_TEXT) {
-    e->tag_cb=&HnStatusCb;
+    e->tag_cb=&HnFrameCb;
     e->de_flags|=DOCEF_TAG_CB;
   }
   hn_shown_seq=-1;
